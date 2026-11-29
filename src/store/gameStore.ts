@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { QualityLevel } from '../config';
+import type { QualityLevel, VehicleId } from '../config';
 
 /**
  * The only bridge between the game engine and the React UI.
@@ -13,8 +13,9 @@ export type InputMode = 'keyboard' | 'touch' | 'gamepad';
 export type QualitySetting = 'auto' | QualityLevel;
 
 export interface HudState {
-  gear: number;
-  /** 0..1 of the redline */
+  /** '1'..'6', or 'D' for the electric car. */
+  gear: string;
+  /** 0..1 of the redline (engine) or of full power (electric). */
   rpm: number;
   speedKmh: number;
   distanceM: number;
@@ -59,6 +60,9 @@ interface GameStore {
   activeQuality: QualityLevel;
   device: DeviceState;
   sound: SoundSettings;
+  vehicle: VehicleId;
+  /** Touch screens: the car accelerates by itself. */
+  autoDrive: boolean;
 
   start: () => void;
   pause: () => void;
@@ -69,6 +73,8 @@ interface GameStore {
   toggleDebug: () => void;
   setVolume: (key: 'master' | 'engine' | 'effects' | 'ambience', value: number) => void;
   toggleMute: () => void;
+  setVehicle: (v: VehicleId) => void;
+  toggleAutoDrive: () => void;
 }
 
 export const useGameStore = create<GameStore>((set, get) => ({
@@ -76,13 +82,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
   loadProgress: 0,
   ready: false,
   runId: 0,
-  hud: { gear: 1, rpm: 0, speedKmh: 0, distanceM: 0, offRoad: false },
+  hud: { gear: '1', rpm: 0, speedKmh: 0, distanceM: 0, offRoad: false },
   debug: { fps: 0, drawCalls: 0, triangles: 0, chunks: 0, gpu: '' },
   showDebug: new URLSearchParams(location.search).has('debug'),
   quality: 'auto',
   activeQuality: 'high',
   device: { isTouch: false, isPhone: false, inputMode: 'keyboard' },
   sound: { master: 0.8, engine: 0.8, effects: 0.8, ambience: 0.6, muted: false },
+  vehicle: 'coupe',
+  autoDrive: true,
 
   start: () => {
     if (get().ready) set({ screen: 'playing' });
@@ -99,4 +107,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   toggleDebug: () => set((s) => ({ showDebug: !s.showDebug })),
   setVolume: (key, value) => set((s) => ({ sound: { ...s.sound, [key]: value } })),
   toggleMute: () => set((s) => ({ sound: { ...s.sound, muted: !s.sound.muted } })),
+  toggleAutoDrive: () => set((s) => ({ autoDrive: !s.autoDrive })),
+  setVehicle: (vehicle) => {
+    if (get().screen === 'menu') set({ vehicle });
+  },
 }));

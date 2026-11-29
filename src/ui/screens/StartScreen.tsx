@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { VEHICLES, type VehicleId } from '../../config';
 import { ControlsHint } from '../components/Controls';
 
 export function StartScreen() {
@@ -7,6 +8,8 @@ export function StartScreen() {
   const inputMode = useGameStore((s) => s.device.inputMode);
   const ready = useGameStore((s) => s.ready);
   const progress = useGameStore((s) => s.loadProgress);
+  const vehicle = useGameStore((s) => s.vehicle);
+  const setVehicle = useGameStore((s) => s.setVehicle);
 
   // Enter or Space starts driving.
   useEffect(() => {
@@ -28,6 +31,25 @@ export function StartScreen() {
           Face<br />Racer
         </h1>
         <p className="tagline">Endless village roads in a sports coupe, right in your browser. Soon your own face will be at the wheel.</p>
+        <div className="garage" role="radiogroup" aria-label="Choose your car">
+          {(Object.keys(VEHICLES) as VehicleId[]).map((id) => {
+            const v = VEHICLES[id];
+            return (
+              <button
+                key={id}
+                role="radio"
+                aria-checked={vehicle === id}
+                className={`car-card ${vehicle === id ? 'on' : ''}`}
+                onClick={() => setVehicle(id)}
+              >
+                <span className="swatch" style={{ background: `#${v.bodyColor.toString(16).padStart(6, '0')}` }} aria-hidden="true" />
+                <span className="car-name">{v.name}</span>
+                <span className="car-blurb">{v.blurb}</span>
+                {v.plate && <span className="car-plate">{v.plate}</span>}
+              </button>
+            );
+          })}
+        </div>
         {ready ? (
           <button className="btn primary" onClick={start} autoFocus>
             Drive

@@ -5,8 +5,9 @@ export function ControlsHint({ mode }: { mode: InputMode }) {
   if (mode === 'touch') {
     return (
       <dl className="controls">
-        <div><dt>Steer</dt><dd>◀ ▶ buttons, bottom left</dd></div>
-        <div><dt>Drive</dt><dd>Gas and brake, bottom right</dd></div>
+        <div><dt>Steer</dt><dd>Hold the left or right side of the screen</dd></div>
+        <div><dt>Speed</dt><dd>AUTO drives for you. Tap it for a Gas pedal</dd></div>
+        <div><dt>Brake</dt><dd>Hold Brake, bottom centre</dd></div>
       </dl>
     );
   }

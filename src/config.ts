@@ -29,8 +29,15 @@ export const ROAD = {
   runUp: 160,
 } as const;
 
+export type VehicleId = 'coupe' | 'sierra';
+
 export interface CarSpec {
+  id: VehicleId;
   name: string;
+  /** One-line description for the vehicle picker. */
+  blurb: string;
+  /** Electric: single-speed drive, flat torque, motor sound. */
+  electric: boolean;
   /** Top speed on asphalt (m/s). */
   maxSpeed: number;
   /** Peak acceleration from standstill (m/s²). */
@@ -41,21 +48,53 @@ export interface CarSpec {
   steerLock: number;
   /** Wheelbase used for the yaw-rate model (m). */
   wheelbase: number;
+  /** Rolling radius of the tyres (m). */
+  wheelRadius: number;
   /** 0..1, how strongly the car straightens itself along the road. */
   assist: number;
+  /** How far the body leans in corners (taller cars lean more). */
+  roll: number;
+  /** Chase camera height and distance for this vehicle (m). */
+  camera: { height: number; distance: number; lookHeight: number };
   bodyColor: number;
+  /** Registration shown on the number plates ('' = blank plates). */
+  plate: string;
 }
 
-export const CARS: Record<string, CarSpec> = {
+export const VEHICLES: Record<VehicleId, CarSpec> = {
   coupe: {
-    name: 'Coupe',
+    id: 'coupe',
+    name: 'Sports Coupe',
+    blurb: 'Six-cylinder, six-speed, low and quick.',
+    electric: false,
     maxSpeed: 52, // ≈ 187 km/h
     accel: 9.5,
     brake: 20,
     steerLock: 0.55,
     wheelbase: 2.5,
+    wheelRadius: 0.335,
     assist: 2.0,
+    roll: 0.03,
+    camera: { height: 1.55, distance: 5.6, lookHeight: 0.85 },
     bodyColor: 0x1d4f9e,
+    plate: '',
+  },
+  sierra: {
+    id: 'sierra',
+    name: 'Sierra EV',
+    blurb: 'Pearl-white electric SUV. Instant torque, silent cruise.',
+    electric: true,
+    maxSpeed: 47, // ≈ 170 km/h
+    accel: 9.0,
+    brake: 18,
+    steerLock: 0.55,
+    wheelbase: 2.73,
+    wheelRadius: 0.375,
+    assist: 2.0,
+    roll: 0.05,
+    camera: { height: 2.05, distance: 6.4, lookHeight: 1.15 },
+    bodyColor: 0xf1f1ec,
+    plate: 'OD 15 AG 2814',
   },
 };
 

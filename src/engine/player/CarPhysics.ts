@@ -60,7 +60,9 @@ export class CarPhysics {
 
     // Longitudinal
     const ratio = st.v / vmax;
-    let a = c.throttle * spec.accel * Math.max(0, 1 - ratio * ratio);
+    // Electric motors pull hard right up to top speed; engines fade.
+    const curve = spec.electric ? 1 - Math.pow(ratio, 4) : 1 - ratio * ratio;
+    let a = c.throttle * spec.accel * Math.max(0, curve);
     a -= 0.25 + 0.0004 * st.v * st.v; // rolling + air drag
     a -= Math.sign(st.v) * 9.81 * rs.slope * 0.6; // hills, softened
     if (offRoad) a -= 3.2 * Math.min(1, st.v / 5);
@@ -99,7 +101,7 @@ export class CarPhysics {
     }
     if (offRoad) bump = Math.max(bump, Math.min(0.12, st.v / 300));
 
-    st.wheelSpin += (st.v * dt) / 0.32;
+    st.wheelSpin += (st.v * dt) / spec.wheelRadius;
     this.events.offRoad = offRoad;
     this.events.bump = bump;
   }

@@ -13,8 +13,8 @@ export function App() {
   return (
     <>
       {screen === 'menu' && <StartScreen />}
-      {screen !== 'menu' && <HUD />}
       {screen === 'playing' && inputMode === 'touch' && <TouchControls />}
+      {screen !== 'menu' && <HUD />}
       {screen === 'paused' && <PauseMenu />}
       {showDebug && <DebugOverlay />}
     </>

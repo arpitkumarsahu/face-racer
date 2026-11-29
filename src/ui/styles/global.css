@@ -176,6 +176,39 @@ button:focus-visible { outline: 3px solid #7fb4ff; outline-offset: 2px; }
 .menu { background: linear-gradient(to right, rgba(16, 18, 20, 0.55), rgba(16, 18, 20, 0) 55%), #9aa4b0; }
 .menu.ready { background: linear-gradient(to right, rgba(16, 18, 20, 0.55), rgba(16, 18, 20, 0) 55%); }
 
+.garage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.car-card {
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--asphalt);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  font: 400 0.8rem/1.35 var(--body);
+}
+.car-card:hover { border-color: var(--line); }
+.car-card.on { border-color: var(--lane); }
+.car-card .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.4); }
+.car-card .car-name { font: 800 1.15rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.car-card .car-blurb { grid-column: 1 / -1; color: var(--muted); }
+.car-card .car-plate {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font: 700 0.72rem/1 Arial, sans-serif;
+  letter-spacing: 0.06em;
+  color: #111;
+  background: #f4f4ef;
+  border: 1px solid #111;
+  border-left: 8px solid #1f4fb8;
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+
 /* HUD */
 .hud { position: absolute; inset: 0; }
 .hud-distance {
@@ -238,12 +271,10 @@ button:focus-visible { outline: 3px solid #7fb4ff; outline-offset: 2px; }
 .hud-speed .revs { flex-basis: 100%; height: 4px; background: rgba(255, 255, 255, 0.12); border-radius: 2px; overflow: hidden; }
 .hud-speed .revs div { height: 100%; background: var(--lane); transition: width 0.1s linear; }
 .hud-speed .revs.red div { background: #ff5a3c; }
-.hud.touch .hud-speed .gear .g { font-size: 1.7rem; }
 .slider { display: grid; grid-template-columns: 9rem 1fr 2.2rem; align-items: center; gap: 10px; font-size: 0.88rem; }
 .slider input { width: 100%; accent-color: var(--lane); }
 .slider output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .btn.small { font-size: 0.85rem; padding: 0.55rem 0.8rem; justify-self: start; }
-.pad.horn { width: 64px; height: 64px; border-radius: 50%; font-size: 0.85rem; }
 .hud-speed .value {
   font-family: var(--display);
   font-weight: 800;
@@ -253,13 +284,6 @@ button:focus-visible { outline: 3px solid #7fb4ff; outline-offset: 2px; }
   min-width: 2.2ch;
   text-align: right;
 }
-.hud.touch .hud-speed {
-  right: 50%;
-  transform: translateX(50%);
-  bottom: auto;
-  top: calc(14px + var(--safe-t));
-}
-.hud.touch .hud-speed .value { font-size: 2.6rem; }
 .hud-chip, .hud-tip {
   position: absolute;
   left: 50%;
@@ -273,41 +297,110 @@ button:focus-visible { outline: 3px solid #7fb4ff; outline-offset: 2px; }
   background: var(--asphalt);
 }
 .hud-chip { background: var(--warn); color: #1a1208; font-weight: 600; }
-.hud.touch .hud-chip, .hud.touch .hud-tip { bottom: auto; top: calc(86px + var(--safe-t)); }
 .hud-tip { animation: rise 0.4s ease-out both; }
 
-/* Touch controls */
-.touch-controls { position: absolute; inset: 0; pointer-events: none; }
-.pad-group {
+/* Touch controls
+   The whole screen steers (left half / right half); one compact pedal
+   cluster sits bottom-centre. Sizes scale with the screen's short side. */
+.touch-controls { position: absolute; inset: 0; z-index: 1; pointer-events: none; --pad: clamp(52px, 15vmin, 72px); }
+.steer-zone {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.steer-hint {
   position: absolute;
   bottom: calc(18px + var(--safe-b));
-  display: flex;
-  gap: 14px;
-  align-items: flex-end;
+  width: calc(var(--pad) * 0.95);
+  height: calc(var(--pad) * 0.95);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(20, 22, 24, 0.32);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  transition: background 0.08s, transform 0.08s, opacity 0.2s;
+  opacity: 0.75;
 }
-.pad-group.left { left: max(18px, var(--safe-l)); }
-.pad-group.right { right: max(18px, var(--safe-r)); }
+.steer-hint svg { width: 45%; height: 45%; }
+.steer-hint.left { left: max(18px, var(--safe-l)); }
+.steer-hint.right { right: max(18px, var(--safe-r)); }
+.steer-hint.on { background: rgba(242, 194, 48, 0.55); color: var(--lane-ink); transform: scale(1.08); opacity: 1; }
+
+.pedals {
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + var(--safe-b));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
 .pad {
   pointer-events: auto;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  width: var(--pad);
+  height: var(--pad);
+  border-radius: 16px;
   border: 2px solid rgba(255, 255, 255, 0.25);
-  background: rgba(28, 31, 34, 0.55);
+  background: rgba(28, 31, 34, 0.62);
   color: var(--ink);
-  font: 800 1.1rem/1 var(--display);
-  letter-spacing: 0.08em;
+  font: 800 calc(var(--pad) * 0.22)/1 var(--display);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 2px;
   transition: transform 0.06s, background 0.06s;
+  -webkit-tap-highlight-color: transparent;
 }
-.pad svg { width: 36px; height: 36px; }
-.pad.steer { width: 84px; height: 84px; border-radius: 50%; }
-.pad.gas { width: 92px; height: 130px; border-radius: 18px; background: rgba(242, 194, 48, 0.75); color: var(--lane-ink); border-color: transparent; }
-.pad.brake { width: 80px; height: 80px; border-radius: 18px; }
-.pad.held { transform: scale(0.94); background: rgba(255, 255, 255, 0.3); }
+.pad small { font: 600 calc(var(--pad) * 0.15)/1 var(--body); letter-spacing: 0.04em; opacity: 0.85; }
+.pad.held { transform: scale(0.93); background: rgba(255, 255, 255, 0.3); }
+.pad.brake { background: rgba(160, 32, 28, 0.62); }
+.pad.brake.held { background: rgba(214, 48, 40, 0.85); }
+.pad.gas { height: calc(var(--pad) * 1.25); background: rgba(242, 194, 48, 0.78); color: var(--lane-ink); border-color: transparent; }
 .pad.gas.held { background: var(--lane); }
+.pad.auto.on { background: var(--lane); color: var(--lane-ink); border-color: transparent; }
+.pad.horn svg { width: calc(var(--pad) * 0.44); height: calc(var(--pad) * 0.44); display: block; }
+
+/* Touch HUD: one compact top row that fits a 360 px wide phone. */
+.hud { z-index: 2; }
+.hud.touch .hud-distance { top: calc(10px + var(--safe-t)); left: max(12px, var(--safe-l)); padding: 6px 10px 7px; }
+.hud.touch .hud-distance .value { font-size: 1.35rem; }
+.hud.touch .hud-pause, .hud.touch .hud-mute { top: calc(10px + var(--safe-t)); width: 42px; height: 42px; border-radius: 11px; }
+.hud.touch .hud-pause { right: max(12px, var(--safe-r)); }
+.hud.touch .hud-mute { right: calc(max(12px, var(--safe-r)) + 50px); }
+.hud.touch .hud-speed {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(10px + var(--safe-t));
+  bottom: auto;
+  padding: 4px 12px 7px;
+  column-gap: 10px;
+}
+.hud.touch .hud-speed .value { font-size: 1.9rem; min-width: 2ch; }
+.hud.touch .hud-speed .gear { padding-right: 10px; }
+.hud.touch .hud-speed .gear .g { font-size: 1.35rem; }
+.hud.touch .hud-speed .gear .label { display: none; }
+.hud.touch .hud-chip, .hud.touch .hud-tip { top: calc(74px + var(--safe-t)); bottom: auto; font-size: 0.82rem; }
+
+/* Narrow portrait phones: steering hints move up the screen edges so
+   they never collide with the pedal cluster. */
+@media (max-width: 560px) {
+  .steer-hint { bottom: auto; top: 50%; transform: translateY(-50%); }
+  .steer-hint.on { transform: translateY(-50%) scale(1.08); }
+  .hud.touch .hud-distance .label { display: none; }
+}
 
 /* Debug */
 .debug {
@@ -341,5 +434,10 @@ button:focus-visible { outline: 3px solid #7fb4ff; outline-offset: 2px; }
   .menu { align-items: center; }
   .menu-card { gap: 10px; }
   .title { font-size: 3.2rem; }
-  .menu .controls, .fineprint { display: none; }
+  .menu .controls, .fineprint, .car-blurb { display: none; }
+}
+@media (max-height: 420px) {
+  .tagline { display: none; }
+  .title { font-size: 2.6rem; }
+  .car-card { padding: 8px 10px; }
 }

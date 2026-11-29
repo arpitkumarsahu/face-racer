@@ -41,6 +41,12 @@ class InputManager {
     gesture: [],
   };
   private attached = false;
+  /** Mobile auto-drive: full throttle unless braking. */
+  private autoThrottle = false;
+
+  setAuto(on: boolean) {
+    this.autoThrottle = on;
+  }
 
   attach() {
     if (this.attached) return;
@@ -93,8 +99,8 @@ class InputManager {
     const returning = target === 0 || Math.sign(target) !== Math.sign(c.steer);
     c.steer = approach(c.steer, target, (returning ? 6 : 3) * dt);
 
-    const up = this.keys.has('up') || this.touch.has('gas');
     const down = this.keys.has('down') || this.touch.has('brake');
+    const up = this.keys.has('up') || this.touch.has('gas') || (this.autoThrottle && !down);
     c.throttle = approach(c.throttle, up ? 1 : 0, 6 * dt);
     c.brake = down ? 1 : 0;
     c.horn = this.keys.has('horn') || this.touch.has('horn');

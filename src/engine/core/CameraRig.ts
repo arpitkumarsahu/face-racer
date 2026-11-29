@@ -23,6 +23,16 @@ export class CameraRig {
   private readonly look = new THREE.Vector3();
   private readonly tmp = new THREE.Vector3();
   private initialised = false;
+  private profile: { height: number; distance: number; lookHeight: number } = {
+    height: CAMERA.height,
+    distance: CAMERA.distance,
+    lookHeight: CAMERA.lookHeight,
+  };
+
+  /** Taller vehicles get a higher, further chase camera. */
+  setProfile(p: { height: number; distance: number; lookHeight: number }) {
+    this.profile = p;
+  }
 
   constructor(aspect: number) {
     this.camera = new THREE.PerspectiveCamera(CAMERA.baseFov, aspect, CAMERA.near, CAMERA.far);
@@ -62,15 +72,15 @@ export class CameraRig {
     this.height = lerp(this.height, carPos.y, damp(5, dt));
 
     // Chase position from smoothed heading; pulls back a little at speed.
-    const dist = CAMERA.distance + ratio * 1.4;
+    const dist = this.profile.distance + ratio * 1.4;
     const fx = Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
-    this.chasePos.set(carPos.x - fx * dist, this.height + CAMERA.height - ratio * 0.25, carPos.z - fz * dist);
-    const chaseLook = this.tmp.set(carPos.x + fx * CAMERA.lookAhead, this.height + CAMERA.lookHeight, carPos.z + fz * CAMERA.lookAhead);
+    this.chasePos.set(carPos.x - fx * dist, this.height + this.profile.height - ratio * 0.25, carPos.z - fz * dist);
+    const chaseLook = this.tmp.set(carPos.x + fx * CAMERA.lookAhead, this.height + this.profile.lookHeight, carPos.z + fz * CAMERA.lookAhead);
 
     this.orbitAngle += dt * 0.18;
     const oa = this.orbitAngle;
-    this.orbitPos.set(carPos.x + Math.cos(oa) * 8.5, carPos.y + 2.4, carPos.z + Math.sin(oa) * 8.5);
+    this.orbitPos.set(carPos.x + Math.cos(oa) * 8.5, carPos.y + this.profile.height + 0.85, carPos.z + Math.sin(oa) * 8.5);
 
     this.blend = Math.min(1, this.blend + dt / 1.1);
     const t = smoothstep(0, 1, this.blend);

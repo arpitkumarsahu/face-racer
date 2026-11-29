@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CARS, QUALITY, ROAD, SIM, WATCHDOG, type QualityLevel } from '../../config';
+import { VEHICLES, QUALITY, ROAD, SIM, WATCHDOG, type QualityLevel } from '../../config';
 import { useGameStore, type Screen } from '../../store/gameStore';
 import { ChunkManager, roadCrown } from '../world/ChunkManager';
 import { createMaterials, wind } from '../world/Materials';
@@ -27,8 +27,8 @@ export class Game {
   private readonly gfx: Renderer;
   private readonly rig: CameraRig;
   private world!: ChunkManager;
-  private readonly physics = new CarPhysics(CARS.coupe);
-  private readonly car = new Car(CARS.coupe);
+  private readonly physics = new CarPhysics(VEHICLES.coupe);
+  private car = new Car(VEHICLES.coupe);
   private readonly gearbox = new Gearbox();
   private readonly audio = new AudioManager();
   private ready = false;
@@ -82,7 +82,9 @@ export class Game {
       this.audio.unlock();
       this.audio.setVolumes(useGameStore.getState().sound);
     });
-    this.gearbox.onShift = () => this.audio.shift();
+    this.gearbox.onShift = () => {
+      if (!this.physics.spec.electric) this.audio.shift();
+    };
 
     // Dev-only handle for automated play-testing; stripped from production builds.
     if (import.meta.env.DEV) {
@@ -90,6 +92,7 @@ export class Game {
         car: this.physics.state,
         curvature: () => this.world.road.sample(this.physics.state.s, newSample()).curvature,
         gearbox: this.gearbox,
+        scene: this.gfx.scene,
         audioLevel: () => this.audio.level(),
       };
     }
@@ -100,6 +103,8 @@ export class Game {
       if (state.screen !== prev.screen) this.onScreen(state.screen, prev.screen);
       if (state.quality !== prev.quality) this.onQualitySetting(state.quality);
       if (state.sound !== prev.sound) this.audio.setVolumes(state.sound);
+      if (state.vehicle !== prev.vehicle) this.setVehicle(state.vehicle);
+      if (state.autoDrive !== prev.autoDrive || state.device.inputMode !== prev.device.inputMode) this.syncAutoDrive();
     });
   }
 
@@ -112,17 +117,39 @@ export class Game {
       const q = QUALITY[this.gfx.level];
       return { props: q.propDensity, grass: q.grassDensity };
     });
-    this.gfx.scene.add(this.world.group, this.car.root);
+    this.gfx.scene.add(this.world.group);
+    this.setVehicle(useGameStore.getState().vehicle, true);
     this.newWorld(false);
     // Compile every shader up front so the first frames don't stutter.
     this.present(0, 1);
     await this.gfx.renderer.compileAsync(this.gfx.scene, this.rig.camera);
     this.ready = true;
+    this.syncAutoDrive();
     useGameStore.setState({ ready: true, loadProgress: 1 });
     this.lastTime = performance.now();
     this.fpsWindowStart = this.watchdogStart = this.lastTime;
     this.warmupUntil = this.lastTime + WATCHDOG.warmupSeconds * 1000;
     requestAnimationFrame(this.frame);
+  }
+
+  /** Auto-drive only applies while playing with touch controls. */
+  private syncAutoDrive() {
+    const s = useGameStore.getState();
+    Input.setAuto(s.autoDrive && s.device.inputMode === 'touch');
+  }
+
+  /** Swap the car: model, handling, camera and sound. */
+  private setVehicle(id: keyof typeof VEHICLES, first = false) {
+    const spec = VEHICLES[id];
+    if (!first) {
+      this.gfx.scene.remove(this.car.root);
+      this.car.dispose();
+    }
+    this.car = new Car(spec);
+    this.gfx.scene.add(this.car.root);
+    this.physics.spec = spec;
+    this.gearbox.reset(this.physics.state.v);
+    this.rig.setProfile(spec.camera);
   }
 
   private newWorld(playing: boolean) {
@@ -215,8 +242,9 @@ export class Game {
     }
     // The gearbox turns the pedal into drive (cut briefly during shifts).
     this.throttleIn = controls.throttle;
+    const electric = this.physics.spec.electric;
     this.gearbox.update(dt, this.physics.state.v, controls.throttle, controls.brake);
-    Object.assign(this.driven, controls, { throttle: controls.throttle * this.gearbox.drive });
+    Object.assign(this.driven, controls, { throttle: controls.throttle * (electric ? 1 : this.gearbox.drive) });
     this.physics.step(dt, this.driven, this.world.road);
     const ev = this.physics.events;
     if (ev.bump > 0.14) {
@@ -248,7 +276,7 @@ export class Game {
     const worldYaw = rs.heading + l.yaw;
     const spec = this.physics.spec;
 
-    this.car.update(dt, l, this.carPos, worldYaw, rs.slope, spec.maxSpeed, this.rumble, this.time);
+    this.car.update(dt, l, this.carPos, worldYaw, rs.slope, this.rumble, this.time);
     this.rig.update(dt, this.carPos, worldYaw, l.v, spec.maxSpeed, this.time);
     wind.value = this.time;
     if (dt > 0) this.updateAudio(l);
@@ -265,8 +293,9 @@ export class Game {
     const braking = l.accel < -15 && l.v > 18 ? 0.35 : 0;
     this.audio.setHorn(this.screen === 'playing' && Input.controls.horn);
     this.audio.update({
+      electric: spec.electric,
       rpm: this.gearbox.rpm,
-      load: Math.max(this.gearbox.load, this.throttleIn * 0.15),
+      load: spec.electric ? this.throttleIn : Math.max(this.gearbox.load, this.throttleIn * 0.15),
       speed: l.v,
       offRoad: this.physics.events.offRoad,
       slip: Math.min(1, cornering + braking),
@@ -288,9 +317,12 @@ export class Game {
     if (this.screen === 'playing' && now - this.lastHud >= SIM.hudIntervalMs) {
       this.lastHud = now;
       const st = this.physics.state;
+      const electric = this.physics.spec.electric;
       const hud = {
-        gear: this.gearbox.gear,
-        rpm: Math.round(((this.gearbox.rpm - ENGINE.idle) / (ENGINE.redline - ENGINE.idle)) * 50) / 50,
+        gear: electric ? 'D' : String(this.gearbox.gear),
+        rpm: electric
+          ? Math.round(this.throttleIn * 50) / 50
+          : Math.round(((this.gearbox.rpm - ENGINE.idle) / (ENGINE.redline - ENGINE.idle)) * 50) / 50,
         speedKmh: Math.round(st.v * 3.6),
         distanceM: Math.floor(st.s - this.runStartS),
         offRoad: this.physics.events.offRoad,

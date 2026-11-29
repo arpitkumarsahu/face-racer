@@ -149,11 +149,11 @@ export function buildRoof(): THREE.BufferGeometry {
 }
 
 /** Tyre: lathe of a rounded cross-section around the X axis. */
-export function buildTyre(width: number): THREE.BufferGeometry {
-  const r = DIMENSIONS.tyreRadius;
+export function buildTyre(width: number, r: number = DIMENSIONS.tyreRadius, inner = 0.245): THREE.BufferGeometry {
   const h = width / 2;
+  const mid = inner + (r - inner) * 0.6;
   const pts = [
-    [0.245, -h], [0.3, -h - 0.004], [r - 0.01, -h + 0.015], [r, -h + 0.05], [r, h - 0.05], [r - 0.01, h - 0.015], [0.3, h + 0.004], [0.245, h],
+    [inner, -h], [mid, -h - 0.004], [r - 0.01, -h + 0.015], [r, -h + 0.05], [r, h - 0.05], [r - 0.01, h - 0.015], [mid, h + 0.004], [inner, h],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   const g = new THREE.LatheGeometry(pts, 40);
   g.rotateZ(Math.PI / 2);

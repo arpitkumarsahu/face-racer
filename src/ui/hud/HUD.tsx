@@ -60,7 +60,7 @@ export function HUD() {
       {hud.offRoad && <div className="hud-chip">Off the road: you'll lose speed</div>}
       {showTip && !hud.offRoad && (
         <div className="hud-tip">
-          {inputMode === 'touch' ? 'Hold Gas to speed up. Steer with ◀ ▶. Tap Horn to honk.' : 'Hold W or ↑ to speed up. Steer with A/D or ←/→. H for horn, M to mute.'}
+          {inputMode === 'touch' ? 'Hold the left or right side of the screen to steer. AUTO is driving.' : 'Hold W or ↑ to speed up. Steer with A/D or ←/→. H for horn, M to mute.'}
         </div>
       )}
     </div>

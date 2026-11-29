@@ -1,5 +1,6 @@
 import { clamp } from '../utils/math';
 import { EngineSound } from './EngineSound';
+import { EvSound } from './EvSound';
 import { Ambience } from './Ambience';
 import { makeNoise, noiseSource, type NoiseBank } from './Noise';
 
@@ -12,6 +13,8 @@ import { makeNoise, noiseSource, type NoiseBank } from './Noise';
  */
 
 export interface AudioFrame {
+  /** Electric drivetrain instead of the six-cylinder. */
+  electric: boolean;
   rpm: number;
   /** 0..1 how hard the engine is working. */
   load: number;
@@ -41,6 +44,7 @@ export class AudioManager {
   private sfxBus!: GainNode;
   private ambBus!: GainNode;
   private engine!: EngineSound;
+  private ev!: EvSound;
   private ambience!: Ambience;
   private road!: { gain: GainNode; filter: BiquadFilterNode };
   private gravel!: { gain: GainNode; filter: BiquadFilterNode };
@@ -85,6 +89,7 @@ export class AudioManager {
     this.ambBus = this.bus();
 
     this.engine = new EngineSound(ctx, this.noise, this.engineBus);
+    this.ev = new EvSound(ctx, this.engineBus);
     this.ambience = new Ambience(ctx, this.noise, this.ambBus);
     this.road = this.noiseLayer(this.noise.brown, 'lowpass', 420, 0.7);
     this.gravel = this.noiseLayer(this.noise.white, 'bandpass', 1900, 0.8);
@@ -214,7 +219,13 @@ export class AudioManager {
     const v = f.speed;
     const menu = f.menu ? 0.55 : 1;
 
-    this.engine.update(f.rpm, f.load, menu);
+    if (f.electric) {
+      this.engine.silence();
+      this.ev.update(v, f.load, menu);
+    } else {
+      this.ev.silence();
+      this.engine.update(f.rpm, f.load, menu);
+    }
 
     // Tyre roar on asphalt; crunching gravel on the verge.
     const roll = clamp(v / 52, 0, 1);

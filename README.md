@@ -19,6 +19,15 @@ npm run preview        # serve the production build
 
 Add `?debug` to the URL (or press <kbd>`</kbd>) for FPS, draw calls and quality info.
 
+## Vehicles
+
+Pick one on the start screen:
+
+- **Sports Coupe**: six-cylinder, six-speed manual-style automatic.
+- **Sierra EV**: pearl-white electric SUV modelled on the Tata Sierra EV (no logos), green EV plate `OD 15 AG 2814`, single-speed drive with motor whine and low-speed pedestrian warning tone.
+
+Vehicle models live in `src/engine/player/vehicles/`.
+
 ## Controls
 
 | | Keyboard | Touch |

@@ -108,6 +108,11 @@ export class EngineSound {
     }
   }
 
+  silence() {
+    this.output.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    this.crackleUntil = 0;
+  }
+
   private pop(volume: number) {
     const ctx = this.ctx;
     const t = ctx.currentTime;
